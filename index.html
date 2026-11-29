@@ -773,13 +773,13 @@ function measureClipOffsets() {
 
 /** 毛色。bar=時間バーなどの色、light=明るい色か（文字色の切り替え用） */
 const SKINS = {
-  white:     { name: '白ねこ',   bar: '#ffffff', face: '#ffffff', line: '#e5c3cf', eye: '#6b4f5a', light: true },
-  black:     { name: '黒ねこ',   bar: '#3d3746', face: '#4a4452', line: '#2f2a36', eye: '#ffe08a', light: false },
-  buchi:     { name: 'ぶち',     bar: '#efe9e2', face: '#f6f1ea', line: '#3d3746', eye: '#6b4f5a', light: true, spot: '#3d3746' },
-  chatora:   { name: '茶トラ',   bar: '#f0a35e', face: '#f4b47a', line: '#c47a3c', eye: '#6b4f5a', light: true, stripe: '#d98a45' },
-  kijitora:  { name: 'キジトラ', bar: '#8a6d55', face: '#a08368', line: '#5e4636', eye: '#ffe08a', light: false, stripe: '#5e4636' },
-  hachiware: { name: 'ハチワレ', bar: '#2f2a33', face: '#3a343f', line: '#2a252e', eye: '#ffe08a', light: false, mask: '#ffffff' },
-  sabi:      { name: 'サビ',     bar: '#6b4630', face: '#5b4032', line: '#3a281e', eye: '#ffe08a', light: false, spot: '#b9763f' },
+  white:     { name: '白ねこ',   bar: '#ffffff', face: '#ffffff', side: '#d6cede', ear: '#ffc2d0', eye: '#3b3140', light: true },
+  black:     { name: '黒ねこ',   bar: '#3d3746', face: '#4a4452', side: '#2a2430', ear: '#7a6d86', eye: '#ffd35c', light: false },
+  buchi:     { name: 'ぶち',     bar: '#efe9e2', face: '#f6f1ea', side: '#d3cbc2', ear: '#ffc2d0', eye: '#3b3140', light: true, spot: '#3d3746' },
+  chatora:   { name: '茶トラ',   bar: '#f0a35e', face: '#f4b47a', side: '#c98546', ear: '#ffcfb8', eye: '#3b3140', light: true, stripe: '#d98a45' },
+  kijitora:  { name: 'キジトラ', bar: '#8a6d55', face: '#a08368', side: '#6e5442', ear: '#c9ab90', eye: '#ffd35c', light: false, stripe: '#5e4636' },
+  hachiware: { name: 'ハチワレ', bar: '#2f2a33', face: '#3a343f', side: '#221e26', ear: '#6e6278', eye: '#ffd35c', light: false, mask: '#ffffff' },
+  sabi:      { name: 'サビ',     bar: '#6b4630', face: '#5b4032', side: '#3a281e', ear: '#8a6450', eye: '#ffd35c', light: false, spot: '#b9763f' },
 };
 
 /** 相手猫5匹。cfg はこの相手と戦うときだけ変わる数値（CPUとねこ監督の性格） */
@@ -801,17 +801,35 @@ const DEF_CFG = { cpuRandom: 0.28, cornerBonus: 7, edgeBonus: 1.5, oppSleep: 0.2
   lureRadius: 2, lureSteps: 3, cpuToyP: 0.35, turnTime: 10, comeback: 1 };
 let CFG = Object.assign({}, DEF_CFG);
 
-/** 猫の顔アイコン（SVG文字列） */
+/** 猫の顔アイコン（SVG文字列）。アプリアイコンと同じ「ネコミミのついた丸い駒」（縁取りなし・影でふんわり）。
+    下の座標は半径25の駒を原点に描いて、viewBox 40×40 に縮めている */
 function catFaceSVG(skinKey, locked) {
   const k = SKINS[skinKey] || SKINS.white;
-  const face = locked ? '#d9cfd5' : k.face, line = locked ? '#c4b6be' : k.line;
-  let extra = '';
-  if (!locked && k.spot) extra += `<circle cx="27" cy="15" r="5" fill="${k.spot}"/><circle cx="12" cy="28" r="3.5" fill="${k.spot}"/>`;
-  if (!locked && k.stripe) extra += `<path d="M16 9 L18 15 M20 8 L20 15 M24 9 L22 15" stroke="${k.stripe}" stroke-width="2.2" stroke-linecap="round"/>`;
-  if (!locked && k.mask) extra += `<path d="M20 15 L13 37 Q20 38 27 37 Z" fill="${k.mask}"/>`;
-  const eyes = locked ? '' : `<circle cx="14" cy="21" r="2.2" fill="${k.eye}"/><circle cx="26" cy="21" r="2.2" fill="${k.eye}"/><path d="M18 26 Q20 28 22 26" stroke="#e58aa5" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
-  const q = locked ? '<text x="20" y="28" text-anchor="middle" font-size="15" font-weight="900" fill="#fff">?</text>' : '';
-  return `<svg viewBox="0 0 40 40"><path d="M6 14 L8 3 L17 9 Q20 8 23 9 L32 3 L34 14 Q38 22 32 31 Q26 37 20 37 Q14 37 8 31 Q2 22 6 14Z" fill="${face}" stroke="${line}" stroke-width="2"/>${extra}${eyes}${q}</svg>`;
+  const face = locked ? '#d9cfd5' : k.face, side = locked ? '#c4b6be' : k.side, ear = locked ? '#cbbfc6' : k.ear;
+  const light = locked || k.light;
+  const earL = 'M-18-12L-20-32Q-19.5-34-17.5-33L-3-22.5Z', earR = 'M18-12L20-32Q19.5-34 17.5-33L3-22.5Z';
+  // 同じ色の背景にとけないよう、細い縁をつける（明るい毛色は厚みの色、暗い毛色は耳の内側の色）
+  const rim = locked ? '' : ` stroke="${light ? side : k.ear}" stroke-width="2" stroke-linejoin="round"`;
+  let s = `<ellipse cy="9" rx="24" ry="20" fill="#000" opacity=".14"/><circle cy="3.5" r="25" fill="${side}"${rim}/>`
+    + `<path d="${earL}" fill="${face}"${rim}/><path d="${earR}" fill="${k.spot && !locked ? k.spot : face}"${rim}/>`
+    + `<path d="M-15.5-17L-17-28.5L-8-22.5Z" fill="${ear}"/><path d="M15.5-17L17-28.5L8-22.5Z" fill="${ear}"/>`
+    + `<circle r="25" fill="${face}"${rim}/>`;
+  if (!locked) {
+    // 模様（駒の丸からはみ出さない位置に置く）
+    if (k.spot) s += `<circle cx="12" cy="-14" r="7" fill="${k.spot}"/><circle cx="-16" cy="-5" r="4" fill="${k.spot}"/>`;
+    if (k.stripe) s += `<path d="M-6-22L-4-14M0-23V-14M6-22L4-14" stroke="${k.stripe}" stroke-width="3" stroke-linecap="round"/>`;
+    if (k.mask) s += `<path d="M0-6Q-9 2-17 18Q0 30 17 18Q9 2 0-6Z" fill="${k.mask}"/>`;
+    // 顔（明るい毛色は黒い目、暗い毛色は黄色い猫目）
+    const mouth = light && !k.mask ? '#3b3140' : '#d9cfe0';
+    const eyes = light
+      ? `<ellipse cx="-8.75" cy="1.9" rx="3.1" ry="3.75" fill="${k.eye}"/><ellipse cx="8.75" cy="1.9" rx="3.1" ry="3.75" fill="${k.eye}"/><circle cx="-7.75" cy=".5" r="1.1" fill="#fff"/><circle cx="9.75" cy=".5" r="1.1" fill="#fff"/>`
+      : `<ellipse cx="-8.75" cy="1.9" rx="3.5" ry="4" fill="${k.eye}"/><ellipse cx="8.75" cy="1.9" rx="3.5" ry="4" fill="${k.eye}"/><ellipse cx="-8.75" cy="2.25" rx="1.4" ry="2.9" fill="#2a2430"/><ellipse cx="8.75" cy="2.25" rx="1.4" ry="2.9" fill="#2a2430"/><circle cx="-7.6" cy=".5" r=".9" fill="#fff"/><circle cx="9.9" cy=".5" r=".9" fill="#fff"/>`;
+    const cheek = light ? `<circle cx="-14.4" cy="8.4" r="3.25" fill="#ffb3c4" opacity=".6"/><circle cx="14.4" cy="8.4" r="3.25" fill="#ffb3c4" opacity=".6"/>` : '';
+    s += eyes + cheek + `<path d="M-1.25 6.5h2.5L0 7.9Z" fill="#ff8fa8"/><path d="M-3.75 9.1Q-1.9 11.6 0 9.25Q1.9 11.6 3.75 9.1" stroke="${mouth}" stroke-width="1.25" fill="none" stroke-linecap="round"/>`;
+  } else {
+    s += '<text y="9" text-anchor="middle" font-size="26" font-weight="900" fill="#fff">?</text>';
+  }
+  return `<svg viewBox="0 0 40 40"><g transform="translate(20 21.4) scale(.62)">${s}</g></svg>`;
 }
 
 /** 盤面で見分けられるように、明るい毛色と暗い毛色の組み合わせにする */
