@@ -476,7 +476,28 @@ const Snd = (() => {
   let muted = false, bgmRunning = false, bgmTimer = null, nextBar = 0, barIdx = 0;
   try { muted = localStorage.getItem('nekoreversi_mute') === '1'; } catch (e) {}
 
+  // iPhone：マナーモードでもスピーカーから鳴るよう「音楽の再生」扱いにする（漢字ファイターと同じ方法）
+  //   iOS 17以降は navigator.audioSession、それより前は無音の<audio>を1回鳴らす（タップの中で呼ぶ）
+  let sessionSet = false;
+  function playbackSession() {
+    if (sessionSet) return;
+    sessionSet = true;
+    try {
+      if (navigator.audioSession) { navigator.audioSession.type = 'playback'; return; }
+      const n = 800, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+      const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+      str(0, 'RIFF'); v.setUint32(4, 36 + n, true); str(8, 'WAVE'); str(12, 'fmt ');
+      v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true);
+      v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); str(36, 'data'); v.setUint32(40, n, true);
+      for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+      const el = new Audio(URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })));
+      el.setAttribute('playsinline', ''); el.volume = 0.01;
+      const p = el.play(); if (p && p.catch) p.catch(() => { sessionSet = false; });
+    } catch (e) {}
+  }
+
   function init() {
+    playbackSession();
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
@@ -880,6 +901,7 @@ const APP_URL = ''; // アプリ版ストアURL（公開後に設定）
 const FOLLOW_URL = 'https://x.com/Yurugamelab';
 const GAME_URL = 'https://yurugamelab.github.io/white-black-cat-reversi/';
 const TURN_TIME = 10;        // 1手の制限時間（秒）
+const TWO_TURN_TIME = 15;    // ふたりで遊ぶときの1手の持ち時間（秒）
 const TOY_DUR = 4.5;         // 猫じゃらしが出ている時間
 const TOY_RADIUS = 2;        // 誘導できる距離（マス）
 const TOY_STEPS = 3;
@@ -1564,7 +1586,7 @@ function afterBoardChange() {
 function startTurn(color) {
   if (S.two) { S.me = color; S.cpu = other(color); } // ふたりで遊ぶ: 置く番の人が「あなた」
   S.cpuPend = null; cpuRing.visible = false;
-  S.phase = 'turn'; S.turn = color; S.turnMax = color === S.me ? (S.firstGame ? FIRST_TURN_TIME : CFG.turnTime) : TURN_TIME; S.timeLeft = S.turnMax; clearSel(); S.noMoveT = 0; S.turnNo++; S.rescueTries = 0; S.rescueWait = false;
+  S.phase = 'turn'; S.turn = color; S.turnMax = S.two ? TWO_TURN_TIME : color === S.me ? (S.firstGame ? FIRST_TURN_TIME : CFG.turnTime) : TURN_TIME; S.timeLeft = S.turnMax; clearSel(); S.noMoveT = 0; S.turnNo++; S.rescueTries = 0; S.rescueWait = false;
   const moves = validMoves(color);
   if (!moves.length && S.moveEnabled && rescue(color)) { S.rescueWait = true; S.rescueTries = 1; } // 置けなくてもすぐパスにせず、歩いている猫を待ってから判定する
   if (color === S.cpu) {
