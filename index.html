@@ -2104,9 +2104,9 @@ async function resultImage(sh) {
 async function shareResult() {
   const sh = S.share; if (!sh) return;
   const verdict = t(sh.win ? '勝った' : (sh.draw ? '引き分けた' : '負けた'));
-  const text = (LANG === 'ja' ? `にゃんこリバーシで ${sh.my}対${sh.opp} で${verdict}！` : t('share', { v: verdict, a: sh.my, b: sh.opp, l: sh.line })) + '\n#にゃんこリバーシ';
+  const text = (LANG === 'ja' ? `にゃんこリバーシで ${sh.my}対${sh.opp} で${verdict}！` : t('share', { v: verdict, a: sh.my, b: sh.opp, l: sh.line }));
   // 𝕏が共有メニューの文章を落とすことがあるので、先に文章をコピーしておく（貼り付ければ済む）
-  const full = text + '\n' + t('ブラウザ版') + ': ' + GAME_URL + (APP_URL ? '\n' + t('アプリ版') + ': ' + APP_URL : ''); // アプリ版のURLはストア公開後に APP_URL に入れると載る
+  const full = text + '\n' + t('ブラウザ版') + ': ' + GAME_URL + (APP_URL ? '\n' + t('アプリ版') + ': ' + APP_URL : '') + '\n#にゃんこリバーシ'; // アプリ版のURLはストア公開後に APP_URL に入れると載る
   try { navigator.clipboard.writeText(full).then(() => showToast(t('文章をコピーしたよ'), 2.2)).catch(() => {}); } catch (e) {}
   try {
     renderer.render(scene, camera);
