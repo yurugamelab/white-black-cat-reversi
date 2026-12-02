@@ -2068,14 +2068,20 @@ if (!APP_URL) $('appBtn').innerHTML = t('📱 アプリ版をダウンロード'
 
 // シェア画像: 結果画面と同じ見た目（上に盤、下に白いカード: 結果・顔とスコア・ひとこと）
 const svgImg = (svg) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.includes('xmlns') ? svg : svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"')); });
-const SHARE_CAM_DIST = 8.2; // 小さいほど寄る
 async function resultImage(sh) {
   const W = 1080, H = 1350, c2 = document.createElement('canvas'); c2.width = W; c2.height = H;
   const g = c2.getContext('2d'), FONT = getComputedStyle(document.body).fontFamily;
   const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#ffe3ec'); gr.addColorStop(0.52, '#fff3e4'); gr.addColorStop(1, '#dff3e8'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   // 盤: シェア用に猫へぐっと寄った絵を別に撮る（見た人が猫のかわいさで遊びたくなるように）
   const bh = 780, pr = renderer.getPixelRatio(), size = renderer.getSize(new THREE.Vector2());
-  const cam = camera.clone(); cam.aspect = W / bh; cam.fov = 30; cam.position.copy(camPos(SHARE_CAM_DIST, S.yaw, 0.72)); cam.lookAt(0, 0, 0.15); cam.updateProjectionMatrix();
+  const cam = camera.clone(); cam.aspect = W / bh; cam.fov = 30; cam.updateProjectionMatrix();
+  // 盤の全体（ふち＋手前・奥の猫の高さ）が収まる、いちばん近い距離を探す
+  const B = cellX(N - 1) + 0.5 + 0.45, pts = [];
+  for (const x of [-B, B]) for (const z of [-B, B]) for (const y of [0, 0.9]) pts.push(new THREE.Vector3(x, y, z));
+  for (let d = 4; d < 30; d += 0.1) {
+    cam.position.copy(camPos(d, S.yaw, 0.72)); cam.lookAt(0, 0.2, 0); cam.updateMatrixWorld(true);
+    if (pts.every((p) => { const v = p.clone().project(cam); return Math.abs(v.x) < 0.97 && Math.abs(v.y) < 0.95; })) break;
+  }
   renderer.setPixelRatio(1); renderer.setSize(W, bh, false); renderer.render(scene, cam);
   g.drawImage(canvas, 0, 0, W, bh);
   renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false); renderer.render(scene, camera);
@@ -2098,7 +2104,7 @@ async function resultImage(sh) {
 async function shareResult() {
   const sh = S.share; if (!sh) return;
   const verdict = t(sh.win ? '勝った' : (sh.draw ? '引き分けた' : '負けた'));
-  const text = (LANG === 'ja' ? `にゃんこリバーシで ${sh.my}対${sh.opp} で${verdict}！` : t('share', { v: verdict, a: sh.my, b: sh.opp, l: sh.line })) + '\n#にゃんこリバーシ #ゆるゲー紹介屋さん';
+  const text = (LANG === 'ja' ? `にゃんこリバーシで ${sh.my}対${sh.opp} で${verdict}！` : t('share', { v: verdict, a: sh.my, b: sh.opp, l: sh.line })) + '\n#にゃんこリバーシ';
   // 𝕏が共有メニューの文章を落とすことがあるので、先に文章をコピーしておく（貼り付ければ済む）
   const full = text + '\n' + t('ブラウザ版') + ': ' + GAME_URL + (APP_URL ? '\n' + t('アプリ版') + ': ' + APP_URL : ''); // アプリ版のURLはストア公開後に APP_URL に入れると載る
   try { navigator.clipboard.writeText(full).then(() => showToast(t('文章をコピーしたよ'), 2.2)).catch(() => {}); } catch (e) {}
