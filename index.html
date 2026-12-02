@@ -2068,15 +2068,19 @@ if (!APP_URL) $('appBtn').innerHTML = t('📱 アプリ版をダウンロード'
 
 // シェア画像: 結果画面と同じ見た目（上に盤、下に白いカード: 結果・顔とスコア・ひとこと）
 const svgImg = (svg) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.includes('xmlns') ? svg : svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"')); });
+const SHARE_CAM_DIST = 8.2; // 小さいほど寄る
 async function resultImage(sh) {
   const W = 1080, H = 1350, c2 = document.createElement('canvas'); c2.width = W; c2.height = H;
   const g = c2.getContext('2d'), FONT = getComputedStyle(document.body).fontFamily;
   const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#ffe3ec'); gr.addColorStop(0.52, '#fff3e4'); gr.addColorStop(1, '#dff3e8'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
-  // 盤（画面の中央を切り抜いて上の段に）
-  const bh = 760, sw = canvas.width, shh = canvas.height, k = Math.max(W / sw, bh / shh), cw = W / k, ch = bh / k;
-  g.drawImage(canvas, (sw - cw) / 2, Math.max(0, (shh - ch) / 2 - shh * 0.08), cw, ch, 0, 0, W, bh);
+  // 盤: シェア用に猫へぐっと寄った絵を別に撮る（見た人が猫のかわいさで遊びたくなるように）
+  const bh = 780, pr = renderer.getPixelRatio(), size = renderer.getSize(new THREE.Vector2());
+  const cam = camera.clone(); cam.aspect = W / bh; cam.fov = 30; cam.position.copy(camPos(SHARE_CAM_DIST, S.yaw, 0.72)); cam.lookAt(0, 0, 0.15); cam.updateProjectionMatrix();
+  renderer.setPixelRatio(1); renderer.setSize(W, bh, false); renderer.render(scene, cam);
+  g.drawImage(canvas, 0, 0, W, bh);
+  renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y, false); renderer.render(scene, camera);
   // 白いカード
-  const x0 = 50, y0 = 700, x1 = W - 50, y1 = H - 40, r = 70;
+  const x0 = 50, y0 = 740, x1 = W - 50, y1 = H - 40, r = 70;
   g.save(); g.shadowColor = 'rgba(120,80,100,.15)'; g.shadowBlur = 30; g.shadowOffsetY = 8; g.fillStyle = '#fffdfb';
   g.beginPath(); g.moveTo(x0 + r, y0); g.arcTo(x1, y0, x1, y1, r); g.arcTo(x1, y1, x0, y1, r); g.arcTo(x0, y1, x0, y0, r); g.arcTo(x0, y0, x1, y0, r); g.closePath(); g.fill(); g.restore();
   g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -2087,8 +2091,8 @@ async function resultImage(sh) {
   g.fillStyle = '#d9b9c6'; g.fillRect(W / 2 - 18, y0 + 312, 36, 8);
   const [fw, fb] = await Promise.all([svgImg(catFaceSVG(S.skin[WHITE])), svgImg(catFaceSVG(S.skin[BLACK]))]);
   if (fw) g.drawImage(fw, W / 2 - 430, y0 + 255, 110, 110); if (fb) g.drawImage(fb, W / 2 + 320, y0 + 255, 110, 110);
-  g.fillStyle = '#6b4f5a'; g.font = `900 64px ${FONT}`; g.fillText($('resLine').textContent, W / 2, y0 + 470);
-  g.fillStyle = '#9a8190'; g.font = `700 34px ${FONT}`; g.fillText(t('にゃんこリバーシ'), W / 2, y1 - 50);
+  g.fillStyle = '#6b4f5a'; g.font = `900 64px ${FONT}`; g.fillText($('resLine').textContent, W / 2, y0 + 440);
+  g.fillStyle = '#9a8190'; g.font = `700 30px ${FONT}`; g.fillText(t('にゃんこリバーシ'), W / 2, y1 - 38);
   return c2;
 }
 async function shareResult() {
