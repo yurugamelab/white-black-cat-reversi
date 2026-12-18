@@ -2,7 +2,7 @@
 
 生きている白猫vs黒猫の駒でリバーシするゲーム。
 
-https://yurugamelab.github.io/white-black-cat-reversi/
+https://nyanko-reversi.pages.dev/ （このリポジトリにはプライバシーポリシーと転送ページだけを置いています）
 
 ## 著作権 / Copyright
 
